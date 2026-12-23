@@ -13,7 +13,7 @@ SLSP only opens its API to licensed providers, so this goes through [Enable Bank
 
 ## Install
 
-**Claude Desktop:** open `george-mcp.mcpb`, then enter the application ID and pick the `.pem` file.
+**Claude Desktop:** download [`george-mcp.mcpb`](https://dasmatus.github.io/george-mcp/) and open it with Claude Desktop, then enter the application ID and pick the `.pem` file.
 
 **Claude Code:** needs Node 20.3 or later.
 
