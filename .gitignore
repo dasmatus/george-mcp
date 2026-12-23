@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.mcpb
+*.pem
+.direnv/
+result
+*.key
+*.crt
+.env
+.george-mcp/

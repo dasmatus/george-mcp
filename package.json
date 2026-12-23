@@ -1,0 +1,30 @@
+{
+  "name": "george-mcp",
+  "version": "0.1.1",
+  "description": "Read-only MCP server for your own Slovenská sporiteľňa (George) accounts. Unofficial.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "george-mcp": "dist/server.mjs"
+  },
+  "engines": {
+    "node": ">=20.3"
+  },
+  "scripts": {
+    "check": "tsc",
+    "build": "esbuild src/server.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/server.mjs \"--banner:js=import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "test": "npm run check && npm run build && node --test test/*.test.mjs",
+    "pack": "npm run build && cp manifest.json dist/ && mcpb pack dist george-mcp.mcpb"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

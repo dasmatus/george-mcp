@@ -1,0 +1,31 @@
+{
+  "manifest_version": "0.3",
+  "name": "george-mcp",
+  "display_name": "George (Slovenská sporiteľňa)",
+  "version": "0.1.1",
+  "description": "Read-only access to your own SLSP accounts through Enable Banking. Unofficial.",
+  "author": { "name": "Matúš" },
+  "server": {
+    "type": "node",
+    "entry_point": "server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server.mjs"],
+      "env": {
+        "GEORGE_APP_ID": "${user_config.app_id}",
+        "GEORGE_KEY_FILE": "${user_config.key_file}"
+      }
+    }
+  },
+  "user_config": {
+    "app_id": {
+      "type": "string", "title": "Enable Banking application ID", "required": true,
+      "description": "Shown in the Enable Banking control panel under API applications."
+    },
+    "key_file": {
+      "type": "file", "title": "Private key (.pem)", "required": true,
+      "description": "The key file your browser downloaded when you created the application."
+    }
+  },
+  "compatibility": { "runtimes": { "node": ">=20.3" } }
+}
