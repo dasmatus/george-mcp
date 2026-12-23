@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>george-mcp: ask Claude about your SLSP accounts</title>
+<meta name="description" content="Unofficial, read-only MCP server for your own Slovenská sporiteľňa accounts. Runs on your computer.">
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light dark; --bg: #f7f6f2; --ink: #1d211f; --soft: #5b625e; --line: #d3d3cb; --mark: #0c6b58; --on: #fff }
+@media (prefers-color-scheme: dark) { :root { --bg: #151917; --ink: #e9ebe6; --soft: #a3aaa5; --line: #353b38; --mark: #6fd0b8; --on: #10201b } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif }
+main { max-width: 42rem; margin: 0 auto; padding: clamp(2.5rem, 9vh, 6rem) 1.25rem 4rem }
+h1 { font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 1.25rem; text-wrap: balance }
+h2 { font-size: 1.3rem; letter-spacing: -.01em; margin: 3.25rem 0 .75rem }
+p { margin: 0 0 1rem }
+a { color: var(--mark); text-underline-offset: .18em }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px }
+.get { display: inline-block; margin: .75rem 0 .6rem; padding: .8rem 1.35rem; border-radius: .4rem; background: var(--mark); color: var(--on); font-weight: 650; text-decoration: none }
+.get:hover { text-decoration: underline }
+.soft { color: var(--soft); font-size: .95rem }
+code { font: .9em ui-monospace, monospace; overflow-wrap: anywhere }
+pre { margin: 0 0 1rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: .4rem; overflow-x: auto }
+ol { padding-left: 1.4rem; margin: 0 } li { margin: 0 0 .8rem; padding-left: .3rem }
+ul { padding-left: 1.2rem; margin: 0 } ul li { margin: 0 0 .5rem }
+footer { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line) }
+</style>
+</head>
+<body>
+<main>
+<h1>Ask Claude about your SLSP accounts</h1>
+<p>george-mcp gives Claude read-only access to your own Slovenská sporiteľňa balances and transactions. It runs on your computer and contains no payment code.</p>
+<a class="get" href="george-mcp.mcpb" download>Download for Claude Desktop</a>
+<p class="soft">Version 0.1.1, 188 kB. An unofficial hobby project, not made or endorsed by the bank. <a href="https://github.com/dasmatus/george-mcp">Read the source</a> before you trust it.</p>
+
+<h2>Set it up</h2>
+<ol>
+<li>Sign up at <a href="https://enablebanking.com">Enable Banking</a>, the licensed provider that connects to the bank. It is free for accounts you link yourself.</li>
+<li>Under API applications, add a <strong>Production</strong> application. Let the browser generate the key and set the redirect URL to <code>https://localhost/george-mcp</code>.</li>
+<li>Keep the <code>.pem</code> file it downloads and copy the application ID. Then press <strong>Link accounts</strong> and approve in the bank's app.</li>
+<li>Open the download with Claude Desktop, enter the ID and pick the <code>.pem</code> file.</li>
+<li>Tell Claude "connect George" and follow the page it gives you.</li>
+</ol>
+<p class="soft">On Linux the download may open as an archive. If so, run:</p>
+<pre><code>claude-desktop ~/Downloads/george-mcp.mcpb</code></pre>
+<p class="soft">For Claude Code or Nix, see the <a href="https://github.com/dasmatus/george-mcp#install">README</a>.</p>
+
+<h2>Where your data goes</h2>
+<ul>
+<li>Nothing passes through this website. It only hosts the download, and it will never ask for bank details or your key.</li>
+<li>Enable Banking fetches the data from the bank, and your computer keeps an unencrypted copy that only your user can read.</li>
+<li>Whatever Claude looks up is sent to Claude. IBANs are shortened first.</li>
+<li>Say "disconnect George" to revoke access and delete the copy.</li>
+</ul>
+
+<h2>Check the download</h2>
+<p class="soft">SHA-256 <code>1fed2b0940bcc41072c43263e3be2a925568b499fb257105f40b5e5f9a71d6d9</code></p>
+
+<footer class="soft">George and Slovenská sporiteľňa are names of their owners, used here only to say what this connects to.</footer>
+</main>
+</body>
+</html>
