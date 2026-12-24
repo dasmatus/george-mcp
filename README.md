@@ -32,6 +32,7 @@ Then ask Claude to connect George. It gives you a page on your own computer that
 
 - Consent lasts up to 180 days, then you connect again.
 - The bank allows about 4 background reads a day, so data is reused for 6 hours.
+- SLSP usually sends card payments without the merchant, so they show as "Unknown". If round-ups (Drobné bokom) are on, the merchant is taken from the matching round-up transfer. Totals by month are not affected.
 - The longest history the bank offers is read right after you connect. Later reads cover the last 89 days and are merged in.
 - Balances, transactions and the session ID are stored unencrypted in `~/.george-mcp`, readable only by your user.
 - Whatever Claude looks up is sent to Claude. Your own and other people's IBANs are shortened first.

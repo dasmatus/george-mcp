@@ -11,7 +11,7 @@ const WINDOW_DAYS = 89;
 
 export interface Account { id: string; uid: string; name: string; iban: string; currency: string }
 export interface Session { sessionId: string; validUntil: string; accounts: Account[] }
-export interface Tx { date: string; cents: number; currency: string; pending: boolean; counterparty: string; iban: string; text: string; mcc: string; fields?: string[] }
+export interface Tx { date: string; cents: number; currency: string; pending: boolean; counterparty: string; iban: string; text: string; mcc: string; type?: string; fields?: string[] }
 export interface Balance { type: string; cents: number; currency: string }
 export interface Ledger { fetchedAt: number; coversFrom: string; balances: Balance[]; txs: Tx[] }
 
@@ -70,8 +70,10 @@ export function normalise(t: ApiTransaction): Tx[] {
   if (["CNCL", "RJCT", "SCHD"].includes(t.status)) return [];
   const out = t.credit_debit_indicator === "DBIT";
   // Card payments at SLSP often have no creditor and no remittance text, so try the other descriptive fields
-  const text = [(t.remittance_information ?? []).join(" "), t.note, t.bank_transaction_code?.description, t.reference_number]
+  const text = [(t.remittance_information ?? []).join(" "), t.note, t.reference_number]
     .map(s => s?.trim()).find(Boolean) ?? "";
+  const code = t.bank_transaction_code;
+  const type = [code?.description, code?.code, code?.sub_code].filter(Boolean).join("/");
   const name = (out ? t.creditor : t.debtor)?.name?.trim() || text.slice(0, 60);
   return [{
     date: t.booking_date ?? t.transaction_date ?? t.value_date ?? day(),
@@ -82,7 +84,7 @@ export function normalise(t: ApiTransaction): Tx[] {
     iban: (out ? t.creditor_account : t.debtor_account)?.iban ?? "",
     text, mcc: t.merchant_category_code ?? "",
     // Names only, never values: shows what the bank did send when nothing identifies the payment
-    ...(name ? {} : { fields: filled(t) })
+    ...(name ? {} : { type, fields: filled(t) })
   }];
 }
 
@@ -92,6 +94,28 @@ export function merge(old: Ledger | undefined, from: string, fresh: Tx[]): Pick<
   const kept = gapless ? old.txs.filter(t => t.date < from && !t.pending) : [];
   const txs = [...kept, ...fresh.filter(t => !gapless || t.date >= from)].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return { coversFrom: gapless ? old.coversFrom : from, txs };
+}
+
+/**
+ * SLSP sends card payments without a merchant, but a round-up transfer ("Drobne bokom z platby") quotes the
+ * original payment: card;merchant;city;country;date;amount;currency. Fill in the name only on a single exact match.
+ */
+export function nameFromRoundUps(txs: Tx[]): Tx[] {
+  const named = new Map<Tx, string>();
+  for (const { text } of txs) {
+    const m = /^Drobne bokom z platby: [^;]*;([^;]+);[^;]*;[^;]*;(\d\d)\.(\d\d)\.(\d{4});([\d.]+);([A-Z]{3})/.exec(text);
+    if (!m) continue;
+    const paid = `${m[4]}-${m[3]}-${m[2]}`;
+    const latest = new Date(Date.parse(paid) + 7 * 86_400_000).toISOString().slice(0, 10);
+    const hits = txs.filter(t => t.counterparty === "Unknown" && t.cents === -toCents(m[5]!) && t.currency === m[6] && t.date >= paid && t.date <= latest);
+    if (hits.length === 1) named.set(hits[0]!, m[1]!.trim());
+  }
+  return txs.map(t => {
+    const counterparty = named.get(t);
+    if (!counterparty) return t;
+    const { fields: _, ...rest } = t;
+    return { ...rest, counterparty };
+  });
 }
 
 const running = new Map<string, Promise<Ledger>>();
@@ -121,7 +145,8 @@ export function sync(account: Account, mode: "cached" | "refresh" | "full" = "ca
     const balances = (await getBalances(account.uid)).map(b => ({
       type: b.balance_type, cents: toCents(b.balance_amount.amount), currency: b.balance_amount.currency
     }));
-    const ledger: Ledger = { fetchedAt: Date.now(), balances, ...merge(old, from, fresh) };
+    const merged = merge(old, from, fresh);
+    const ledger: Ledger = { fetchedAt: Date.now(), balances, ...merged, txs: nameFromRoundUps(merged.txs) };
     write(file, ledger);
     return ledger;
   })().finally(() => running.delete(account.id));

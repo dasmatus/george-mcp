@@ -25,7 +25,8 @@ const recent = [
   tx(3, "1200.50", "CRDT", "Firma s.r.o.", { remittance_information: ["Mzda z SK00 0900 0000 0001 2345 6789"] }),
   tx(0, "5.00", "DBIT", "Bolt", { status: "PDNG" }), tx(1, "999.00", "DBIT", "Zrušené", { status: "RJCT" })
 ];
-const ancient = [tx(300, "42.00", "DBIT", "Alza"), tx(200, "7.00", "DBIT", null, { note: "LIDL Bratislava" }), tx(201, "8.00", "DBIT", null, { creditor: {}, transaction_id: "t" })];
+const ancient = [tx(300, "42.00", "DBIT", "Alza"), tx(200, "7.00", "DBIT", null, { note: "LIDL Bratislava" }), tx(201, "8.00", "DBIT", null, { creditor: {}, transaction_id: "t", bank_transaction_code: { description: "PMNT" } }),
+  tx(150, "31.40", "DBIT", null), tx(149, "0.60", "DBIT", "Matúš", { remittance_information: [`Drobne bokom z platby: 4***1;Example Shop;PRAHA;CZ ;${ago(151).split("-").reverse().join(".")};31.40;EUR`] })];
 
 let api, calls = [], limited = false, state, deleted = [], client;
 before(async () => {
@@ -113,12 +114,13 @@ test("lists accounts from cache with masked IBANs", async () => {
 
 test("filters, signs, pages and masks transactions", async () => {
   const all = await run("george_list_transactions", { account: main });
-  assert.equal(all.total, 8); // Rejected one dropped
+  assert.equal(all.total, 10); // Rejected one dropped
   assert.equal(all.transactions[0].pending, true);
   assert.ok(!JSON.stringify(all).includes("0001 2345"));
   assert.equal(all.transactions.find(t => t.amount === "-7.00").counterparty, "LIDL Bratislava");
   const blank = all.transactions.find(t => t.amount === "-8.00");
-  assert.equal(blank.counterparty, "Unknown");
+  assert.equal(blank.counterparty, "Unknown"); assert.equal(blank.type, "PMNT");
+  assert.equal(all.transactions.find(t => t.amount === "-31.40").counterparty, "Example Shop");
   assert.ok(blank.bank_sent_only.includes("transaction_id") && !blank.bank_sent_only.includes("creditor"));
   const coffee = await run("george_list_transactions", { search: "kaviaren cierna", limit: 1 });
   assert.equal(coffee.total, 2); assert.equal(coffee.next_offset, 1); assert.match(coffee.transactions[0].amount, /^-0\./);
@@ -136,7 +138,7 @@ test("totals are exact and leave out own transfers and pending", async () => {
 test("refresh keeps older history without duplicates", async () => {
   await run("george_list_accounts", { refresh: true });
   const r = await run("george_list_transactions", { account: main });
-  assert.equal(r.total, 8); assert.equal(r.history_starts[main], ago(300));
+  assert.equal(r.total, 10); assert.equal(r.history_starts[main], ago(300));
 });
 
 test("explains the bank's rate limit", async () => {

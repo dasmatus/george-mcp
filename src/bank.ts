@@ -98,7 +98,7 @@ export interface ApiTransaction {
   merchant_category_code?: string | null;
   note?: string | null;
   reference_number?: string | null;
-  bank_transaction_code?: { description?: string | null } | null;
+  bank_transaction_code?: { description?: string | null; code?: string | null; sub_code?: string | null } | null;
 }
 export interface ApiBalance { balance_type: string; balance_amount: { amount: string; currency: string }; reference_date?: string | null }
 

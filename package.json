@@ -1,6 +1,6 @@
 {
   "name": "george-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Read-only MCP server for your own Slovenská sporiteľňa (George) accounts. Unofficial.",
   "type": "module",
   "private": true,
