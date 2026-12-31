@@ -6,8 +6,11 @@ import { readFileSync } from "node:fs";
 const override = process.env.GEORGE_TEST_API;
 const API = override && /^http:\/\/127\.0\.0\.1:\d+$/.test(override) ? override : "https://api.enablebanking.com";
 
-/** Must match a redirect URL registered on the Enable Banking application. Nothing has to listen on it. */
-export const REDIRECT_URL = process.env.GEORGE_REDIRECT_URL || "https://localhost/george-mcp";
+/** Set only on a hosted server. Render provides RENDER_EXTERNAL_URL. */
+export const PUBLIC_URL = (process.env.GEORGE_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/+$/, "");
+
+/** Must match a redirect URL registered on the Enable Banking application. Locally, nothing has to listen on it. */
+export const REDIRECT_URL = process.env.GEORGE_REDIRECT_URL || (PUBLIC_URL ? `${PUBLIC_URL}/connect/callback` : "https://localhost/george-mcp");
 
 export class BankError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
@@ -31,12 +34,12 @@ const HINTS: Record<string, string> = {
 function token(): string {
   const appId = process.env.GEORGE_APP_ID;
   const keyFile = process.env.GEORGE_KEY_FILE;
-  if (!appId || !keyFile) {
-    throw new Error("Not configured: set GEORGE_APP_ID and GEORGE_KEY_FILE to your Enable Banking application ID and private key file.");
+  let key = process.env.GEORGE_PRIVATE_KEY?.replaceAll("\\n", "\n");
+  if (!appId || !(key || keyFile)) {
+    throw new Error("Not configured: set GEORGE_APP_ID to your Enable Banking application ID, and GEORGE_KEY_FILE to the private key file (or GEORGE_PRIVATE_KEY to its contents).");
   }
-  let key: string;
   try {
-    key = readFileSync(keyFile, "utf8");
+    key ||= readFileSync(keyFile!, "utf8");
   } catch {
     throw new Error(`Cannot read the private key file at ${keyFile}.`);
   }
@@ -45,7 +48,11 @@ function token(): string {
   const body = `${b64({ typ: "JWT", alg: "RS256", kid: appId })}.${b64({
     iss: "enablebanking.com", aud: "api.enablebanking.com", iat: now, exp: now + 300
   })}`;
-  return `${body}.${createSign("RSA-SHA256").update(body).sign(key, "base64url")}`;
+  try {
+    return `${body}.${createSign("RSA-SHA256").update(body).sign(key, "base64url")}`;
+  } catch {
+    throw new Error("The private key is not a valid PEM key. Copy the whole .pem file, including the BEGIN and END lines.");
+  }
 }
 
 async function call<T>(method: string, path: string, body?: object): Promise<T> {

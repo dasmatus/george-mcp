@@ -1,6 +1,6 @@
 {
   "name": "george-mcp",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Read-only MCP server for your own Slovenská sporiteľňa (George) accounts. Unofficial.",
   "type": "module",
   "private": true,
@@ -12,18 +12,23 @@
   },
   "scripts": {
     "check": "tsc",
-    "build": "esbuild src/server.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/server.mjs \"--banner:js=import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "build": "esbuild src/server.ts src/hosted.ts --bundle --platform=node --target=node20 --format=esm --outdir=dist --out-extension:.js=.mjs --external:pg-native \"--banner:js=import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "start": "node dist/hosted.mjs",
     "test": "npm run check && npm run build && node --test test/*.test.mjs",
-    "pack": "npm run build && cp manifest.json dist/ && mcpb pack dist george-mcp.mcpb"
+    "pack": "npm run build && rm -rf dist/desktop && mkdir dist/desktop && cp manifest.json dist/server.mjs dist/desktop/ && mcpb pack dist/desktop george-mcp.mcpb"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "^2.1.2",
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
     "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
   }

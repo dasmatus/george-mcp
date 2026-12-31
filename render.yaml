@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: george-mcp
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: TZ
+        value: Europe/Bratislava
+      - key: GEORGE_ENCRYPTION_KEY
+        generateValue: true
+      - key: GEORGE_SETUP_CODE
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GEORGE_APP_ID
+        sync: false
+      - key: GEORGE_PRIVATE_KEY
+        sync: false

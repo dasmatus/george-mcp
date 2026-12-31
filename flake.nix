@@ -12,7 +12,7 @@
       packages = forAllSystems (pkgs: {
         default = pkgs.buildNpmPackage {
           pname = "george-mcp";
-          version = "0.1.2";
+          version = "0.2.0";
           src = self;
           npmDeps = pkgs.importNpmLock { npmRoot = self; };
           npmConfigHook = pkgs.importNpmLock.npmConfigHook;

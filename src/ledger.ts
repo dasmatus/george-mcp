@@ -1,11 +1,8 @@
-/** Local store (owner-only files) plus the pure functions that filter and total it. Money is integer cents. */
+/** Reads the bank into the store, plus the pure functions that filter and total it. Money is integer cents. */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { getBalances, getTransactions, BankError, type ApiAccount, type ApiTransaction } from "./bank.ts";
+import { store } from "./store.ts";
 
-const DIR = process.env.GEORGE_DATA_DIR || join(homedir(), ".george-mcp");
 const FRESH_MS = 6 * 3_600_000; // The bank allows roughly 4 background reads a day
 const WINDOW_DAYS = 89;
 
@@ -15,23 +12,8 @@ export interface Tx { date: string; cents: number; currency: string; pending: bo
 export interface Balance { type: string; cents: number; currency: string }
 export interface Ledger { fetchedAt: number; coversFrom: string; balances: Balance[]; txs: Tx[] }
 
-function read<T>(name: string): T | undefined {
-  try {
-    return JSON.parse(readFileSync(join(DIR, name), "utf8")) as T;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT" || error instanceof SyntaxError) return undefined;
-    throw error;
-  }
-}
-function write(name: string, value: object): void {
-  mkdirSync(DIR, { recursive: true, mode: 0o700 });
-  const temp = join(DIR, `${name}.${process.pid}.tmp`);
-  writeFileSync(temp, JSON.stringify(value), { mode: 0o600 });
-  renameSync(temp, join(DIR, name));
-}
-
-export const loadSession = () => read<Session>("session.json");
-export function saveSession(sessionId: string, validUntil: string, accounts: ApiAccount[]): Session {
+export const loadSession = () => store.read<Session>("session");
+export async function saveSession(sessionId: string, validUntil: string, accounts: ApiAccount[]): Promise<Session> {
   const session: Session = {
     sessionId, validUntil,
     accounts: accounts.flatMap(a => {
@@ -42,15 +24,9 @@ export function saveSession(sessionId: string, validUntil: string, accounts: Api
       return [{ id, uid: a.uid, iban, name: a.name || a.product || "Account", currency: a.currency ?? "EUR" }];
     })
   };
-  write("session.json", session);
+  await store.write("session", session);
   return session;
 }
-/** Deletes only files this server wrote, in case GEORGE_DATA_DIR points at a shared folder. */
-export function wipe(): void {
-  if (!existsSync(DIR)) return;
-  for (const name of readdirSync(DIR)) if (/^(session|[0-9a-f]{8})\.json(\.\d+\.tmp)?$/.test(name)) rmSync(join(DIR, name));
-}
-
 export const day = (offset = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -122,12 +98,11 @@ const running = new Map<string, Promise<Ledger>>();
 
 /** mode: "cached" reuses data under 6 hours old, "refresh" reads the last 89 days, "full" asks for the longest history. */
 export function sync(account: Account, mode: "cached" | "refresh" | "full" = "cached"): Promise<Ledger> {
-  const file = `${account.id}.json`;
-  const old = read<Ledger>(file);
-  if (mode === "cached" && old && Date.now() - old.fetchedAt < FRESH_MS) return Promise.resolve(old);
   const busy = running.get(account.id);
   if (busy) return busy;
   const job = (async () => {
+    const old = await store.read<Ledger>(account.id);
+    if (mode === "cached" && old && Date.now() - old.fetchedAt < FRESH_MS) return old;
     let from = day(-WINDOW_DAYS);
     let raw: ApiTransaction[] | undefined;
     if (mode === "full") {
@@ -147,7 +122,7 @@ export function sync(account: Account, mode: "cached" | "refresh" | "full" = "ca
     }));
     const merged = merge(old, from, fresh);
     const ledger: Ledger = { fetchedAt: Date.now(), balances, ...merged, txs: nameFromRoundUps(merged.txs) };
-    write(file, ledger);
+    await store.write(account.id, ledger);
     return ledger;
   })().finally(() => running.delete(account.id));
   running.set(account.id, job);
